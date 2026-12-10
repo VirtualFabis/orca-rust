@@ -1,0 +1,30 @@
+[package]
+name = "orca-runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Daemon runtime for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+orca-git = { path = "../orca-git" }
+orca-ssh = { path = "../orca-ssh" }
+orca-terminal = { path = "../orca-terminal" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+config = { workspace = true }
+ulid = { workspace = true }
+sqlx = { workspace = true }
+num_cpus = "1.16"
+dirs = "5.0"
+notify = "6.1"
+tokio-tungstenite = { version = "0.21", features = ["native-tls"] }
+tungstenite = "0.21"
+axum = { version = "0.7", features = ["ws"] }
+tower-http = { version = "0.5", features = ["cors"] }
