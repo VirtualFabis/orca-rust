@@ -5,6 +5,10 @@ edition = "2021"
 description = "Daemon runtime for orca-rust"
 license = "MIT OR Apache-2.0"
 
+[[bin]]
+name = "orca-runtime"
+path = "src/bin/main.rs"
+
 [dependencies]
 orca-core = { path = "../orca-core" }
 orca-ipc = { path = "../orca-ipc" }
@@ -28,3 +32,5 @@ tokio-tungstenite = { version = "0.21", features = ["native-tls"] }
 tungstenite = "0.21"
 axum = { version = "0.7", features = ["ws"] }
 tower-http = { version = "0.5", features = ["cors"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { workspace = true }
