@@ -10,7 +10,7 @@
 | 3 | **Agent Orchestration** | Agent launcher, chat UI, coordinator/worker | 4 weeks | Phase 1, 2 |
 | 4 | **GPUI Frontend** | Main window, panes, tabs, settings, quick open | 4 weeks | Phase 1, 2 |
 | 5 | **Editor & Diff** | Tree-sitter editor, LSP, diff view, annotations | 4 weeks | Phase 4 |
-| 6 | **Embedded Browser** | WPE WebKit integration, Design Mode, automation | 4 weeks | Phase 4 |
+| 6 | **Embedded Browser** | wry integration, Design Mode, automation | 3 weeks | Phase 4 |
 | 7 | **Remote Execution** | SSH, WSL, cloud VMs, self-hosted server pairing | 3 weeks | Phase 1 |
 | 8 | **CLI** | Full `orca` command surface, headless serve | 2 weeks | Phase 1 |
 | 9 | **Git & Review** | Diff annotations, PR/commit drafting, GitHub/Linear | 3 weeks | Phase 5 |
@@ -181,25 +181,26 @@ session.create, session.attach, session.detach, session.logs
 
 ---
 
-## Phase 6: Embedded Browser (4 weeks)
+## Phase 6: Embedded Browser (3 weeks)
 
 ### Goals
-- WPE WebKit / WebView2 / WebKit Cocoa integration
+- wry integration (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux)
+- Embed as child window/view inside GPUI when browser panel active
 - Design Mode (element inspection)
 - Browser automation API
 
 ### Deliverables
-- [ ] `orca-browser` crate: platform abstraction trait
-- [ ] Linux: `wpe-webkit` + `wpe-backend-fdo` (Wayland/X11) FFI
-- [ ] Windows: `webview2` crate (WebView2 SDK)
-- [ ] macOS: `objc2` + `WebKit` framework (WKWebView)
-- [ ] GPUI texture compositing: DMABUF (Linux), D3D11 shared handle (Win), IOSurface (macOS)
-- [ ] Browser pane widget: navigation bar, devtools toggle
-- [ ] Design Mode: content script injection, element picker, HTML/CSS/selector extraction, screenshot
-- [ ] Browser automation: CDP subset (navigate, click, fill, evaluate, wait, screenshot)
-- [ ] Rich previews: PDF.js, Mermaid, images, Markdown
-- [ ] Console/network inspection (devtools protocol)
-- [ ] Cookie/storage management per profile
+- [ ] `orca-browser` crate: wry wrapper with GPUI integration
+- [ ] Windows: `wry` + `webview2` (WebView2 SDK, Evergreen)
+- [ ] macOS: `wry` + `webkit2gtk` or direct WKWebView via `wry`
+- [ ] Linux: `wry` + `webkit2gtk` (WebKitGTK 4.1+)
+- [ ] GPUI embedding: create native child window/view per browser pane, manage lifecycle (show/hide/destroy on pane switch)
+- [ ] Browser pane widget: navigation bar, devtools toggle, URL bar
+- [ ] Design Mode: content script injection via `eval`, element picker, HTML/CSS/selector extraction, screenshot via `webview.print_to_pdf` or canvas capture
+- [ ] Browser automation: wry's `eval` + custom message channel for CDP-like commands (navigate, click, fill, evaluate, wait, screenshot)
+- [ ] Rich previews: PDF.js, Mermaid, images, Markdown rendered in webview
+- [ ] Console/network inspection: `webview.open_devtools()` or custom devtools frontend
+- [ ] Cookie/storage management per profile (wry supports custom data directories)
 
 ---
 
@@ -375,7 +376,7 @@ session.create, session.attach, session.detach, session.logs
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
 | GPUI instability (pre-1.0) | High | High | Pin GPUI version, vendor fork if needed, contribute fixes upstream |
-| WPE WebKit FFI complexity | High | High | Start with WebView2 (Windows) + WebKitGTK (Linux) first; macOS last |
+| wry GPUI embedding complexity | Medium | High | Prototype child window embedding early; wry handles platform differences |
 | WASM plugin performance | Medium | Medium | Benchmark early; allow native plugins for terminal/editor if needed |
 | Cross-platform terminal | Medium | High | Abstract PTY behind trait; test on all 3 platforms continuously |
 | Scope creep | High | Medium | Strict P0/P1/P2 prioritization; defer P2/P3 to post-v1.0 |

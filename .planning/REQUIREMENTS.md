@@ -81,7 +81,7 @@ Full feature parity with [stablyai/orca](https://github.com/stablyai/orca) v1.4.
 ### FR7: Embedded Browser
 | ID | Requirement | Priority | Notes |
 |----|-------------|----------|-------|
-| FR7.1 | Embedded browser pane (WPE WebKit / WebView2 / WebKit Cocoa) | P0 | Platform-specific backend |
+| FR7.1 | Embedded browser pane (wry: WebView2/WKWebView/WebKitGTK) | P0 | Native webview per platform |
 | FR7.2 | Design Mode — click element → copy HTML/CSS/selector + screenshot | P0 | Content script injection |
 | FR7.3 | Browser automation (navigate, click, fill, evaluate, wait) | P0 | CDP subset or WebDriver BiDi |
 | FR7.4 | Rich previews (images, PDFs, Markdown, Mermaid) | P1 | |

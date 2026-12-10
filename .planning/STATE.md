@@ -14,7 +14,7 @@
 | 2026-12-10 | UI Framework: GPUI | Zed's GPU-accelerated Rust UI; pure Rust, high performance | Tauri, egui, iced, dioxus, slint |
 | 2026-12-10 | Async Runtime: tokio | Industry standard, best ecosystem | async-std |
 | 2026-12-10 | PTY Backend: portable-pty | Cross-platform, used by wezterm/Alacritty | wezterm pty directly, custom |
-| 2026-12-10 | Browser Engine: WPE WebKit | Servo not production-ready; WPE is embedded WebKit | Servo, WebView2 only, Tauri WebView |
+| 2026-12-10 | Browser Engine: wry (native webviews) | WebView2 (Win), WKWebView (macOS), WebKitGTK (Linux); mature, Tauri-maintained; embed as child window in GPUI | Servo, WPE WebKit, Tauri WebView |
 | 2026-12-10 | Git Backend: gix | Pure Rust, no C deps, memory-safe | git2-rs (libgit2) |
 | 2026-12-10 | SSH Library: russh | Pure Rust, async-native | ssh2-rs (libssh2) |
 | 2026-12-10 | Persistence: SQLite + sqlx | Compile-time checks, async, mature | redb, sled, multiple |
@@ -33,7 +33,7 @@
 │  orca-git       │ Git operations (gix wrapper)                              │
 │  orca-ssh       │ SSH operations (russh wrapper)                            │
 │  orca-terminal  │ PTY management, terminal buffer, VT parser, GPU renderer  │
-│  orca-browser   │ Embedded browser (WPE WebKit / WebView2 / WebKit Cocoa)   │
+│  orca-browser   │ Embedded browser (wry: native webviews)   │
 │  orca-runtime   │ Daemon: worktrees, sessions, agents, IPC servers, config  │
 │  orca-cli       │ `orca` CLI binary (clap)                                  │
 │  orca-ui        │ GPUI frontend application                                 │
@@ -77,7 +77,7 @@
 | ID | Question | Status | Owner |
 |----|----------|--------|-------|
 | Q1 | GPUI minimum version / compatibility policy | Open | — |
-| Q2 | WPE WebKit FFI bindings — write from scratch or use existing? | Open | — |
+| Q2 | wry GPUI embedding strategy — child HWND/NSView/GtkWidget management | Open | — |
 | Q3 | Terminal GPU renderer: port from Zed/Alacritty or build new? | Open | — |
 | Q4 | Plugin WASM component model vs core WASM? | Open | — |
 | Q5 | Cross-platform installer strategy (cargo-dist vs custom)? | Open | — |
@@ -110,7 +110,7 @@
 - **Original Orca:** https://github.com/stablyai/orca
 - **GPUI:** https://github.com/zed-industries/zed/tree/main/gpui
 - **portable-pty:** https://github.com/wez/portable-pty
-- **WPE WebKit:** https://wpewebkit.org/
+- **wry:** https://github.com/tauri-apps/wry
 - **gix:** https://github.com/Byron/gitoxide
 - **russh:** https://github.com/russh/russh
 - **sqlx:** https://github.com/launchbadge/sqlx

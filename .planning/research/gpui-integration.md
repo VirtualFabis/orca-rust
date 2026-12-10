@@ -28,11 +28,13 @@ GPUI is the GPU-accelerated UI framework developed by Zed Industries for the Zed
   - Embed `lapce`/`xi-editor` core with GPUI frontend
   - Use `gpui-component` ecosystem (early stage)
 
-### 3. Embedded Browser (WPE WebKit)
-- GPUI doesn't have WebView equivalent
-- Need FFI to WPE WebKit / WebView2 / WebKitGTK
-- Must composite WebKit texture into GPUI scene
-- Input forwarding (keyboard, mouse, touch) to WebKit
+### 3. Embedded Browser (wry)
+- Use `wry` crate (Tauri's webview library) for native webviews
+- Windows: WebView2 (Edge), macOS: WKWebView, Linux: WebKitGTK
+- Embed as native child window/view (HWND on Windows, NSView on macOS, GtkWidget on Linux) inside GPUI window
+- GPUI manages window layout; wry webview positioned as child when browser pane active
+- Input forwarding handled by OS (webview is native control)
+- No GPU texture compositing needed — native rendering
 
 ### 4. Plugin System
 - GPUI apps are single-process — plugins need isolation
@@ -66,7 +68,7 @@ GPUI is the GPU-accelerated UI framework developed by Zed Industries for the Zed
 1. Start with `orca-ui` crate as GPUI application
 2. Build terminal widget using `vte` + custom GPU renderer (reference: Zed terminal, Alacritty)
 3. For editor: evaluate `lapce` core extraction or build minimal editor first
-4. For browser: create `orca-browser` crate with WPE WebKit FFI, composite via `gpui::Texture`
+4. For browser: create `orca-browser` crate with `wry`, embed native child window in GPUI
 5. For plugins: design WASM-based plugin system from start (wasmtime + wit)
 
 ## Open Questions

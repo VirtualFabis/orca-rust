@@ -18,7 +18,7 @@
 | **UI Framework** | **GPUI** (Zed's GPU-accelerated Rust UI) | Pure Rust, GPU-accelerated, immediate potential for high-performance IDE UX; younger ecosystem but aligns with "idiomatic Rust" goal |
 | **Async Runtime** | **tokio** | Industry standard, best ecosystem, mature |
 | **PTY/Terminal** | **portable-pty** | Cross-platform abstraction (Windows ConPTY, Unix pty), used by wezterm/Alacritty |
-| **Browser Engine** | **WPE WebKit** (via WebKitGTK/WebView2) | Servo not production-ready for embedding; WPE WebKit is the WebKit port for embedded; will need FFI bindings |
+| **Browser Engine** | **wry** (native webviews) | WebView2 (Windows), WKWebView (macOS), WebKitGTK (Linux); mature, maintained by Tauri team; embed as child window/view in GPUI |
 | **Git Backend** | **gix** | Pure Rust, no C deps, memory-safe, used by cargo |
 | **SSH Library** | **russh** | Pure Rust, async/await native, no C deps |
 | **Persistence** | **SQLite + sqlx** | Compile-time query checks, async, mature, ACID |
@@ -58,7 +58,7 @@
 - [ ] GitHub/Linear native integration (issues, PRs, boards)
 
 ### Browser Automation
-- [ ] Embedded browser (WPE WebKit)
+- [ ] Embedded browser (wry: WebView2/WKWebView/WebKitGTK)
 - [ ] Design Mode: click element → copy HTML/CSS/selector + screenshot
 - [ ] Browser automation (click, fill, navigate, evaluate)
 - [ ] Rich previews (images, PDFs, Markdown)
@@ -118,7 +118,7 @@ orca-rust/
 ├── orca-git/               # Git operations (gix wrapper)
 ├── orca-ssh/               # SSH operations (russh wrapper)
 ├── orca-terminal/          # PTY/terminal management (portable-pty)
-├── orca-browser/           # Embedded browser (WPE WebKit FFI)
+├── orca-browser/           # Embedded browser (wry: native webviews)
 ├── orca-ui/                # GPUI frontend application
 ├── orca-plugins/           # Plugin system (loading, sandboxing, API)
 ├── orca-bots/              # Bot platform (triggers, memory, execution)

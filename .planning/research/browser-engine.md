@@ -1,83 +1,158 @@
-# Research: Embedded Browser Engine (WPE WebKit)
+# Research: Embedded Browser Engine (wry)
 
-## Decision: WPE WebKit over Servo
+## Decision: wry over WPE WebKit / Servo
 
-**Servo** is not production-ready for embedding (as of 2026):
+**wry** is the Tauri team's library for embedding native webviews:
+- **Windows:** WebView2 (Microsoft Edge, Evergreen)
+- **macOS:** WKWebView (WebKit, Cocoa)
+- **Linux:** WebKitGTK (GTK4)
+
+**Advantages over WPE WebKit FFI:**
+- Mature, production-tested (used by Tauri v1/v2, 100k+ apps)
+- No manual FFI — safe Rust API
+- Handles platform differences automatically
+- Evergreen WebView2 on Windows (auto-updates, no bundling)
+- Active maintenance by Tauri team
+- Supports custom protocols, IPC, devtools, printing
+
+**Why not Servo?**
+- Not production-ready for embedding
 - No stable embedding API
 - Incomplete web platform support
-- No Windows support (Linux/macOS only)
-- Used primarily as browser engine, not embeddable widget
-
-**WPE WebKit** (Web Platform Embedder) is the WebKit port for embedded systems:
-- Used in production: Sony PlayStation, Tesla, embedded devices, Qt WebEngine alternative
-- Stable C API (`wpe-webkit.h`, `wpe-fdo.h`)
-- Full web platform support (WebKitGTK/WebKitWPE share core)
-- Hardware-accelerated compositing
-- Multiple backends: Wayland, X11, DRM/KMS, Windows (via WebView2 shim), macOS (via WebKit C API)
+- No Windows support
 
 ## Integration Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      GPUI Application                        │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │  Terminal   │  │   Editor    │  │   Browser Pane      │  │
-│  │  (GPUI)     │  │  (GPUI)     │  │  (WebKit Texture)   │  │
-│  └─────────────┘  └─────────────┘  └─────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                    ┌─────────┴─────────┐
-                    │  orca-browser     │
-                    │  (Rust FFI layer) │
-                    └─────────┬─────────┘
-                              │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-        ┌──────────┐  ┌────────────┐  ┌────────────┐
-        │ Linux    │  │ Windows    │  │ macOS      │
-        │ WPE      │  │ WebView2   │  │ WebKit     │
-        │ WebKit   │  │ (Edge)     │  │ (Cocoa)    │
-        └──────────┘  └────────────┘  └────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                      GPUI Application                            │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐  │
+│  │  Terminal   │  │   Editor    │  │   Browser Pane          │  │
+│  │  (GPUI)     │  │  (GPUI)     │  │  ┌───────────────────┐  │  │
+│  └─────────────┘  └─────────────┘  │  │ wry WebView       │  │  │
+│                                    │  │ (Native Child)    │  │  │
+│  ┌─────────────────────────────┐   │  │ HWND / NSView /   │  │  │
+│  │  orca-browser (wry wrapper) │   │  │ GtkWidget         │  │  │
+│  │  - WebView lifecycle        │   │  └───────────────────┘  │  │
+│  │  - GPUI embedding           │   └─────────────────────────┘  │
+│  │  - Message channel (JS↔Rust)│                                  │
+│  └─────────────────────────────┘                                  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-## Platform-Specific Backends
-
-### Linux: WPE WebKit (Native)
-- `wpe-webkit` + `wpe-backend-fdo` (Wayland/X11)
-- Direct GPU buffer sharing via DMABUF/Wayland protocols
-- Best performance, full control
-
-### Windows: WebView2 (Microsoft Edge)
-- `webview2` crate (Rust bindings to WebView2 SDK)
-- Evergreen (auto-updating) or fixed version
-- Hardware acceleration via D3D11
-- Most compatible with web content
-
-### macOS: WebKit (Cocoa WebView)
-- `webkit2gtk` not available; use `WebKit` framework via `objc2`/`cocoa`
-- Or use `wkwebview` crate (WKWebView bindings)
-- Hardware acceleration via Metal
-
-## FFI Layer Design (`orca-browser` crate)
+## wry API Overview
 
 ```rust
-// Core traits for platform abstraction
-pub trait BrowserEngine: Send + Sync {
-    fn new(config: BrowserConfig) -> Result<Self>;
-    fn load_url(&mut self, url: &str) -> Result<()>;
-    fn evaluate_js(&mut self, script: &str) -> Result<JsValue>;
-    fn get_texture(&self) -> Option<GpuTexture>; // For GPUI compositing
-    fn handle_input(&mut self, event: InputEvent) -> Result<()>;
-    fn resize(&mut self, width: u32, height: u32) -> Result<()>;
+use wry::{
+    application::{
+        event_loop::EventLoop,
+        window::{Window, WindowBuilder},
+    },
+    webview::{WebView, WebViewBuilder},
+};
+
+// Create webview as child of existing window
+let webview = WebViewBuilder::new()
+    .with_url("https://example.com")
+    .with_parent(&window)  // Critical: embed in GPUI window
+    .with_ipc_handler(|_window, request| {
+        // Handle messages from JS: window.ipc.postMessage(...)
+    })
+    .build()?;
+
+// Control webview
+webview.eval("document.title")?;
+webview.print_to_pdf(PrintOptions::default())?;
+webview.open_devtools();
+```
+
+## GPUI Embedding Strategy
+
+### Challenge
+GPUI creates its own window (via `raw-window-handle`/`winit`). We need to embed a native webview as a **child** of that window.
+
+### Platform-Specific Child Window Handling
+
+| Platform | GPUI Window Handle | WebView Child Type | Embedding Approach |
+|----------|-------------------|-------------------|-------------------|
+| **Windows** | `HWND` (via `RawWindowHandle::Win32`) | `HWND` (WebView2) | `SetParent(hwnd_webview, hwnd_gpui)` + `SetWindowPos` for positioning |
+| **macOS** | `NSView*` (via `RawWindowHandle::AppKit`) | `WKWebView` (NSView subclass) | `addSubview:` + Auto Layout constraints |
+| **Linux** | `GtkWidget*` (via `RawWindowHandle::Gtk`) | `WebKitWebView` (GtkWidget) | `gtk_container_add` + `gtk_widget_show_all` |
+
+### Implementation in `orca-browser`
+
+```rust
+pub struct BrowserPane {
+    webview: WebView,
+    window_handle: RawWindowHandle,  // GPUI window handle
+    bounds: Rect,                    // Current pane bounds in GPUI coords
 }
 
-// Platform implementations
-#[cfg(target_os = "linux")]
-mod wpe;
-#[cfg(target_os = "windows")]
-mod webview2;
-#[cfg(target_os = "macos")]
-mod webkit_cocoa;
+impl BrowserPane {
+    pub fn new(gpui_window: &gpui::Window, url: &str) -> Result<Self> {
+        // Get raw window handle from GPUI
+        let raw_handle = gpui_window.raw_window_handle();
+        
+        // Build webview with parent
+        let webview = WebViewBuilder::new()
+            .with_url(url)
+            .with_parent(raw_handle)  // wry 0.58+ supports this
+            .with_ipc_handler(Self::handle_ipc)
+            .build()?;
+        
+        Ok(Self { webview, window_handle: raw_handle, bounds: Rect::default() })
+    }
+    
+    pub fn set_bounds(&mut self, bounds: Rect) {
+        self.bounds = bounds;
+        // Platform-specific: resize/reposition child window
+        self.webview.set_bounds(bounds.into());
+    }
+    
+    pub fn navigate(&mut self, url: &str) -> Result<()> {
+        self.webview.eval(&format!("window.location.href = '{}'", url))
+    }
+    
+    fn handle_ipc(_window: &Window, request: String) {
+        // Parse request from JS: { type: "designModeClick", selector: "...", html: "...", css: "..." }
+    }
+}
+```
+
+### GPUI Integration
+
+```rust
+// In GPUI component
+struct BrowserPanel {
+    browser: Option<BrowserPane>,
+    url: String,
+}
+
+impl Render for BrowserPanel {
+    fn render(&mut self, cx: &mut ViewContext<Self>) -> impl IntoElement {
+        div()
+            .id("browser-panel")
+            .relative()
+            .size_full()
+            .on_mount(|view, cx| {
+                // Get GPUI window handle
+                let window = cx.window().clone();
+                // Spawn async to create webview (needs event loop access)
+                cx.spawn(async move |this, cx| {
+                    let browser = BrowserPane::new(&window, &this.url).await?;
+                    this.update(cx, |this, cx| {
+                        this.browser = Some(browser);
+                        cx.notify();
+                    }).ok();
+                }).detach();
+            })
+            .on_resize(|bounds, view, cx| {
+                if let Some(browser) = &mut view.browser {
+                    browser.set_bounds(bounds);
+                }
+            })
+    }
+}
 ```
 
 ## Design Mode Implementation
@@ -87,37 +162,104 @@ Original Orca "Design Mode" features:
 2. Cropped screenshot of element
 3. Send to agent chat
 
-Implementation approach:
-- Inject content script via `evaluate_js` on page load
-- Content script handles click, computes selector, captures element bounds
-- Use `element.getBoundingClientRect()` + `html2canvas`-style capture
-- Return structured data: `{ html, css, selector, screenshotBase64, bounds }`
+### Implementation via wry
+
+```rust
+// Inject content script on page load
+webview.eval(r#"
+    document.addEventListener('click', (e) => {
+        if (window.__orcaDesignMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const el = e.target;
+            const rect = el.getBoundingClientRect();
+            const html = el.outerHTML;
+            const css = getComputedStyle(el).cssText;
+            const selector = generateSelector(el); // custom function
+            
+            // Screenshot via canvas
+            html2canvas(el).then(canvas => {
+                const screenshot = canvas.toDataURL('image/png');
+                window.ipc.postMessage(JSON.stringify({
+                    type: 'designModeResult',
+                    html, css, selector, screenshot,
+                    bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                }));
+            });
+        }
+    }, true);
+"#)?;
+
+// Toggle design mode
+webview.eval("window.__orcaDesignMode = true")?;
+webview.eval("window.__orcaDesignMode = false")?;
+```
 
 ## Browser Automation (CDP-like)
 
-For agent-driven browser control:
-- Implement CDP (Chrome DevTools Protocol) subset
-- Or use WebDriver BiDi (emerging standard)
-- Expose via `orca-browser` API to runtime
+wry doesn't expose CDP directly, but we can implement a message channel:
 
-## Security Model
+```rust
+// Rust → JS commands
+webview.eval(r#"
+    window.__orcaAutomation = {
+        navigate: (url) => window.location.href = url,
+        click: (selector) => document.querySelector(selector)?.click(),
+        fill: (selector, value) => {
+            const el = document.querySelector(selector);
+            if (el) { el.value = value; el.dispatchEvent(new Event('input')); }
+        },
+        evaluate: (script) => eval(script),
+        screenshot: () => html2canvas(document.body).then(c => c.toDataURL()),
+        waitFor: (selector, timeout) => new Promise((resolve, reject) => {
+            const el = document.querySelector(selector);
+            if (el) return resolve(el);
+            const observer = new MutationObserver(() => {
+                if (document.querySelector(selector)) {
+                    observer.disconnect();
+                    resolve(document.querySelector(selector));
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            setTimeout(() => { observer.disconnect(); reject('timeout'); }, timeout);
+        })
+    };
+"#)?;
 
-- Each browser pane = separate WebKit process (site isolation)
-- Content scripts run in isolated world
-- No direct filesystem access from content
-- IPC to host for file operations (via `orca-runtime`)
+// Usage
+webview.eval("window.__orcaAutomation.navigate('https://github.com')")?;
+let result = webview.eval("window.__orcaAutomation.screenshot()")?;
+```
+
+## Rich Previews
+
+- **PDF:** `webview.print_to_pdf()` or load PDF.js in webview
+- **Markdown:** Render via marked.js in webview
+- **Mermaid:** Render via mermaid.js in webview
+- **Images:** Direct `<img>` in webview
 
 ## Dependencies
 
 | Platform | System Deps | Rust Crates |
 |----------|-------------|-------------|
-| Linux | `libwebkit2gtk-4.1-dev`, `libwpe-webkit-1.0-dev`, `libwpe-backend-fdo-1.0-dev` | `wpe-webkit-sys`, `wpe-fdo-sys`, `gtk4-sys` |
-| Windows | WebView2 Runtime (Evergreen) | `webview2`, `webview2-com`, `windows` |
-| macOS | Xcode Command Line Tools | `webkit2gtk-sys` (if using GTK) or `objc2`, `cocoa`, `webkit` |
+| Windows | WebView2 Runtime (Evergreen, pre-installed on Win 10/11) | `wry`, `webview2` (transitive) |
+| macOS | Xcode Command Line Tools (WebKit framework) | `wry` |
+| Linux | `libwebkit2gtk-4.1-dev`, `gtk4` | `wry`, `gtk4` (transitive) |
+
+## Security Model
+
+- Each browser pane = separate `WebView` instance
+- Custom protocol (`orca://`) for local resources
+- IPC handler validates all messages from JS
+- No direct filesystem access from content
+- DevTools only in debug builds
 
 ## Open Questions
-- [ ] GPU texture sharing: DMABUF on Linux, D3D11 shared handle on Windows, IOSurface on macOS
-- [ ] Input event coordinate translation (GPUI → WebKit)
-- [ ] Process isolation vs. memory overhead (one WebKit process per pane?)
-- [ ] Printing/PDF generation support
-- [ ] Extension support (unlikely needed for Orca use case)
+
+- [ ] GPUI window handle access: does GPUI expose `raw_window_handle()` publicly?
+- [ ] Child window clipping: GPUI clips to pane bounds; webview must respect this
+- [ ] Multi-window: each GPUI window needs its own webview children
+- [ ] Hot reload: destroying/recreating webview on pane switch vs. show/hide
+- [ ] Memory: WebView2 processes can be heavy; consider shared process mode
+- [ ] Input focus: GPUI ↔ webview focus management (Tab key, IME)

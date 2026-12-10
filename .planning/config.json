@@ -27,7 +27,7 @@
     "uiFramework": "gpui",
     "asyncRuntime": "tokio",
     "ptyBackend": "portable-pty",
-    "browserEngine": "wpe-webkit",
+    "browserEngine": "wry",
     "gitBackend": "gix",
     "sshBackend": "russh",
     "persistence": "sqlite+sqlx",
