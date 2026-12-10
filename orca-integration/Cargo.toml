@@ -1,0 +1,29 @@
+[package]
+name = "orca-integration"
+version = "0.1.0"
+edition = "2021"
+description = "Integration tests for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+orca-git = { path = "../orca-git" }
+orca-ssh = { path = "../orca-ssh" }
+orca-terminal = { path = "../orca-terminal" }
+orca-browser = { path = "../orca-browser" }
+orca-runtime = { path = "../orca-runtime" }
+orca-cli = { path = "../orca-cli" }
+orca-ui = { path = "../orca-ui" }
+orca-plugins = { path = "../orca-plugins" }
+orca-bots = { path = "../orca-bots" }
+orca-cloud = { path = "../orca-cloud" }
+orca-mobile = { path = "../orca-mobile" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+tempfile = { workspace = true }
+assert_cmd = { workspace = true }
+predicates = { workspace = true }
