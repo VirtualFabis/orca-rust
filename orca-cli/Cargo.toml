@@ -1,0 +1,22 @@
+[package]
+name = "orca-cli"
+version = "0.1.0"
+edition = "2021"
+description = "CLI binary for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "orca"
+path = "src/main.rs"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+orca-runtime = { path = "../orca-runtime" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+clap = { workspace = true }
