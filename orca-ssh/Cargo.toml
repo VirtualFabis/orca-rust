@@ -1,0 +1,16 @@
+[package]
+name = "orca-ssh"
+version = "0.1.0"
+edition = "2021"
+description = "SSH operations using russh for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+russh = { workspace = true }
+ulid = { workspace = true }
