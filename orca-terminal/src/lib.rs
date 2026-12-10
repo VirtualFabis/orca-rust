@@ -1,11 +1,10 @@
 //! # orca-terminal
 //!
-//! PTY and terminal management using portable-pty for orca-rust
+//! Terminal PTY management using portable-pty
 
-pub mod pty;
 pub mod buffer;
+pub mod pty;
 pub mod renderer;
 
-pub use pty::{PtyManager, PtyHandle};
-pub use buffer::TerminalBuffer;
-pub use renderer::TerminalRenderer;
+pub use buffer::{TerminalBuffer, PtyHandle};
+pub use pty::PtyManager;
