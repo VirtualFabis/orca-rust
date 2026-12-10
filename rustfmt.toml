@@ -1,0 +1,49 @@
+# rustfmt configuration for orca-rust
+
+# Edition
+edition = "2021"
+
+# Line width
+max_width = 100
+
+# Indentation
+indent_style = "Block"
+tab_spaces = 4
+hard_tabs = false
+
+# Newlines
+newline_style = "Native"
+fn_single_line = false
+fn_brace_style = "SameLineWhere"
+struct_brace_style = "SameLineWhere"
+enum_brace_style = "SameLineWhere"
+match_block_trailing_comma = true
+match_arm_leading_pipes = "Never"
+
+# Imports
+imports_granularity = "Crate"
+group_imports = "StdExternalCrate"
+reorder_imports = true
+reorder_modules = true
+
+# Formatting
+format_code_in_doc_comments = true
+format_strings = true
+merge_derives = true
+normalize_doc_attributes = true
+remove_nested_parens = true
+use_field_init_shorthand = true
+use_try_shorthand = true
+
+# Control flow
+if_chain = false
+condense_wildcard_suffixes = true
+
+# Comments
+comment_width = 80
+wrap_comments = true
+normalize_comments = true
+
+# Attributes
+attribute_style = "Vertical"
+```
