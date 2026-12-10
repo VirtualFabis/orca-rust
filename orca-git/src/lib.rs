@@ -1,9 +1,9 @@
 //! # orca-git
 //!
-//! Git operations using gix for orca-rust
+//! Git operations using gix (gitoxide)
 
 pub mod repository;
 pub mod worktree;
 
-pub use repository::Repository;
-pub use worktree::Worktree;
+pub use repository::{Repository, RepositoryManager};
+pub use worktree::{Worktree, WorktreeManager};
