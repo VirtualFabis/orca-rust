@@ -2,17 +2,17 @@
 name = "orca-terminal"
 version = "0.1.0"
 edition = "2021"
-description = "PTY and terminal management using portable-pty for orca-rust"
+description = "Terminal PTY management for orca-rust"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
 orca-core = { path = "../orca-core" }
 orca-ipc = { path = "../orca-ipc" }
+portable-pty = { version = "0.9", features = ["serde"] }
 tokio = { workspace = true, features = ["full"] }
-tracing = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
-portable-pty = { workspace = true }
-vte = { workspace = true }
+serde_json = { workspace = true }
+vte = "0.11"
 ulid = { workspace = true }
