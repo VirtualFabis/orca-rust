@@ -1,80 +1,113 @@
-//! PTY management
+//! PTY management with portable-pty
 
-use crate::Error;
-use orca_core::{Result, TerminalId, TerminalSize};
-use async_trait::async_trait;
-use portable_pty::{CommandBuilder, PtyPair, PtySize, native_pty_system};
+use orca_core::{Result, TerminalSize};
+use portable_pty::{CommandBuilder, PtyPair, PtySize, native_pty_system, MasterPty, SlavePty};
+use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
+use crate::{PtyHandle, TerminalBuffer};
+use tracing::{info, debug, warn};
+use crate::buffer::Cell;
 
-/// PTY manager
+/// PTY manager for spawning and managing PTYs
 pub struct PtyManager {
-    pty_system: Arc<dyn portable_pty::PtySystem + Send + Sync>,
+    pty_system: Box<dyn portable_pty::PtySystem + Send + Sync>,
 }
 
 impl PtyManager {
-    pub fn new() -> Self {
-        Self { pty_system: native_pty_system() }
+    pub fn new() -> Result<Self> {
+        let pty_system = native_pty_system();
+        Ok(Self { pty_system })
     }
 
-    pub async fn spawn(&self, shell: &str, args: &[String], size: TerminalSize) -> Result<PtyHandle> {
-        let pair = self.pty_system.openpty(PtySize {
-            rows: size.rows,
-            cols: size.cols,
-            pixel_width: 0,
-            pixel_height: 0,
-        })?;
-
-        let mut cmd = CommandBuilder::new(shell);
+    /// Spawn a new PTY with the given command
+    pub fn spawn(&self, program: &str, args: &[String], size: PtySize) -> Result<PtyHandle> {
+        let pair = self.pty_system.openpty(size)?;
+        
+        let mut cmd = CommandBuilder::new(program);
         cmd.args(args);
+        cmd.env("TERM", "xterm-256color");
+        cmd.env("COLORTERM", "truecolor");
         
         let child = pair.slave.spawn_command(cmd)?;
-        let handle = PtyHandle::new(pair, child);
+        let pid = child.process_id();
+        
+        let reader = pair.master.try_clone_reader()?;
+        let writer = pair.master.take_writer()?;
+        
+        let handle = PtyHandle::new(reader, writer, pid);
+        
+        info!("Spawned PTY with pid {:?} for command: {}", pid, program);
         Ok(handle)
+    }
+
+    /// Get the PTY system name
+    pub fn system_name(&self) -> &'static str {
+        self.pty_system.name()
     }
 }
 
 impl Default for PtyManager {
     fn default() -> Self {
-        Self::new()
+        Self::new().unwrap()
     }
 }
 
-/// PTY handle
-pub struct PtyHandle {
-    pair: PtyPair,
-    child: Box<dyn portable_pty::Child + Send + Sync>,
+/// Terminal instance with PTY and buffer
+pub struct Terminal {
+    pub id: String,
+    pub pty: Arc<Mutex<PtyHandle>>,
+    pub buffer: Arc<Mutex<TerminalBuffer>>,
+    pub size: TerminalSize,
 }
 
-impl PtyHandle {
-    fn new(pair: PtyPair, child: Box<dyn portable_pty::Child + Send + Sync>) -> Self {
-        Self { pair, child }
-    }
-
-    pub async fn write(&mut self, data: &[u8]) -> Result<()> {
-        use tokio::io::AsyncWriteExt;
-        self.pair.master.write_all(data).await?;
-        Ok(())
-    }
-
-    pub async fn read(&mut self, buf: &mut [u8]) -> Result<usize> {
-        use tokio::io::AsyncReadExt;
-        let n = self.pair.master.read(buf).await?;
-        Ok(n)
+impl Terminal {
+    pub fn new(id: String, pty: PtyHandle, size: TerminalSize) -> Self {
+        let buffer = TerminalBuffer::new(10000);
+        Self {
+            id,
+            pty: Arc::new(Mutex::new(pty)),
+            buffer: Arc::new(Mutex::new(buffer)),
+            size,
+        }
     }
 
     pub async fn resize(&self, size: TerminalSize) -> Result<()> {
-        self.pair.master.resize(PtySize {
-            rows: size.rows,
-            cols: size.cols,
-            pixel_width: 0,
-            pixel_height: 0,
-        })?;
+        let mut pty = self.pty.lock().await;
+        pty.resize(size.into()).await?;
+        let mut buffer = self.buffer.lock().unwrap();
+        buffer.resize(size.rows, size.cols);
+        self.size = size;
         Ok(())
     }
 
-    pub async fn kill(&mut self) -> Result<()> {
-        self.child.kill()?;
+    pub async fn write(&self, data: &[u8]) -> Result<()> {
+        let mut pty = self.pty.lock().await;
+        pty.writer().write_all(data).await?;
         Ok(())
+    }
+
+    pub async fn read(&self) -> Result<Vec<u8>> {
+        let mut pty = self.pty.lock().await;
+        let mut buf = vec![0u8; 4096];
+        let n = pty.reader().read(&mut buf).await?;
+        Ok(buf[..n].to_vec())
+    }
+
+    pub async fn kill(&self) -> Result<()> {
+        let mut pty = self.pty.lock().await;
+        pty.kill().await?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_pty_manager_creation() {
+        let manager = PtyManager::new();
+        assert!(manager.is_ok());
     }
 }
