@@ -1,7 +1,7 @@
 # STATE.md — Project Memory
 
 ## Current Status
-**Phase:** 0 (Foundation) — Not Started
+**Phase:** 1 (Runtime Core) — **PLANNED**
 **Active Workstream:** None
 **Last Updated:** 2026-12-10
 
@@ -88,20 +88,51 @@
 
 ## Next Actions
 
-1. **Initialize Cargo workspace** (Phase 0)
-   - Create `Cargo.toml` with workspace members
-   - Add `orca-core`, `orca-ipc` as first crates
-   - Set up GitHub Actions CI
+1. **Execute Phase 1 Plan** — Run `/gsd:execute-phase 1`
+   - Wave 1: Daemon process with tokio runtime, graceful shutdown
+   - Wave 2: Unix socket (Linux/macOS) + Named pipe (Windows) listeners
+   - Wave 3: WebSocket server (port 6768) for remote/cli
+   - Wave 4: Worktree CRUD with gix
+   - Wave 5: SSH connection pool with russh
+   - Wave 6: SQLite schema and sqlx migrations
+   - Wave 7: Configuration system
 
-2. **Define core traits** in `orca-core`
-   - `Worktree`, `Session`, `Terminal`, `Agent`, `Repository`
-   - Error types with `thiserror`
-   - ID generation (ULID or UUIDv7)
+2. **Implement `orca-runtime` daemon**
+   - tokio runtime with structured concurrency
+   - IPC servers (Unix socket, named pipe, WebSocket)
+   - Worktree, session, terminal, agent managers
+   - Graceful shutdown and signal handling
 
-3. **Design IPC protocol** in `orca-ipc`
-   - Method namespace taxonomy
-   - Serialization format (bincode vs msgpack)
-   - Transport trait + Unix/Windows/WS implementations
+3. **Implement core traits in `orca-git`, `orca-ssh`, `orca-terminal`**
+   - Full gix-based worktree operations
+   - russh-based SSH client with connection pooling
+   - portable-pty based PTY management
+
+---
+
+## Planning Artifacts Created
+
+| Artifact | Path | Purpose |
+|----------|------|---------|
+| Research Notes | `.planning/0-foundation-RESEARCH.md` | Domain research, decisions, blockers |
+| Execution Plan | `.planning/0-foundation-PLAN.md` | 5-wave task breakdown with verification criteria |
+| Research Notes | `.planning/1-runtime-core-RESEARCH.md` | Domain research, decisions, blockers for Phase 1 |
+| Execution Plan | `.planning/1-runtime-core-PLAN.md` | 8-wave task breakdown with verification criteria |
+
+## Phase 0 Deliverables Completed (2026-12-10)
+
+| Deliverable | Status |
+|-------------|--------|
+| Cargo workspace with 15 crates | ✅ Complete |
+| `orca-core`: Error, Result, Id types, traits | ✅ Complete |
+| `orca-ipc`: Protocol, serialization, transport | ✅ Complete |
+| GitHub Actions CI/CD pipeline | ✅ Complete |
+| `rust-toolchain.toml` (stable + components) | ✅ Complete |
+| `justfile` for common tasks | ✅ Complete |
+| `DEVELOPMENT.md` with setup instructions | ✅ Complete |
+| Pre-commit hooks (lefthook.yml) | ✅ Complete |
+| VS Code configuration | ✅ Complete |
+| rustfmt.toml | ✅ Complete |
 
 ---
 
