@@ -1,9 +1,13 @@
 //! # orca-ssh
 //!
-//! SSH operations using russh for orca-rust
+//! SSH operations using russh
 
+#[cfg(feature = "ssh")]
 pub mod client;
+#[cfg(feature = "ssh")]
 pub mod session;
 
-pub use client::SshClient;
+#[cfg(feature = "ssh")]
+pub use client::{SshClient, SshConfig, SshConnection};
+#[cfg(feature = "ssh")]
 pub use session::SshSession;
