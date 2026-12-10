@@ -1,7 +1,7 @@
 //! Configuration loading for orca-rust
 
 use crate::{Error, Result};
-use config::{Config as ConfigBuilder, File, FileFormat, Environment};
+use config::{Config as ConfigBuilder, File, FileFormat, Environment, ConfigError};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -137,7 +137,7 @@ impl Config {
     /// 3. Repo config: orca.yaml (in repo root)
     /// 4. Environment variables: ORCA_*
     pub fn load() -> Result<Self> {
-        let mut builder = ConfigBuilder::default();
+        let mut builder = ConfigBuilder::builder();
 
         // 1. Defaults
         builder = builder.set_override("daemon.websocket_port", 6768)?;
