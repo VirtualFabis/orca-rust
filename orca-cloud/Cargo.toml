@@ -1,0 +1,16 @@
+[package]
+name = "orca-cloud"
+version = "0.1.0"
+edition = "2021"
+description = "Cloud relay server for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+ulid = { workspace = true }
