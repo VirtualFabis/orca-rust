@@ -2,15 +2,28 @@
 name = "orca-ssh"
 version = "0.1.0"
 edition = "2021"
-description = "SSH operations using russh for orca-rust"
+description = "SSH operations for orca-rust"
 license = "MIT OR Apache-2.0"
+
+[features]
+default = []
+ssh = ["russh", "russh-keys"]
 
 [dependencies]
 orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
 tokio = { workspace = true, features = ["full"] }
-tracing = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
-russh = { workspace = true }
+serde_json = { workspace = true }
 ulid = { workspace = true }
+
+[dependencies.russh]
+version = "0.66"
+features = ["serde"]
+optional = true
+
+[dependencies.russh-keys]
+version = "0.50.0-beta.7"
+optional = true
