@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use std::time::SystemTime;
 use ulid::Ulid;
 
 /// Generic ID wrapper using ULID for monotonic, sortable IDs
@@ -27,7 +28,10 @@ impl Id {
 
     /// Get the timestamp component
     pub fn timestamp(&self) -> u64 {
-        self.0.datetime().timestamp_millis() as u64
+        self.0.datetime()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64
     }
 }
 
