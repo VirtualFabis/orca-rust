@@ -1,6 +1,7 @@
 //! Error types for orca-core
 
 use thiserror::Error;
+use config::ConfigError;
 
 /// Main error type for the orca workspace
 #[derive(Error, Debug)]
@@ -11,14 +12,14 @@ pub enum Error {
     #[error("Serialization error: {0}")]
     Serialization(#[from] serde_json::Error),
 
+    #[error("Configuration error: {0}")]
+    Config(#[from] ConfigError),
+
     #[error("Transport error: {message}")]
     Transport { message: String },
 
     #[error("Protocol error: {message}")]
     Protocol { message: String },
-
-    #[error("Configuration error: {message}")]
-    Config { message: String },
 
     #[error("Not found: {resource}")]
     NotFound { resource: String },
@@ -29,11 +30,11 @@ pub enum Error {
     #[error("Internal error: {message}")]
     Internal { message: String },
 
-    #[error("Git error: {0}")]
-    Git(#[from] gix::Error),
+    #[error("Git error: {message}")]
+    Git { message: String },
 
-    #[error("SSH error: {0}")]
-    Ssh(#[from] russh::Error),
+    #[error("SSH error: {message}")]
+    Ssh { message: String },
 
     #[error("SQL error: {0}")]
     Sql(#[from] sqlx::Error),
@@ -67,7 +68,7 @@ impl Error {
     }
 
     pub fn config(message: impl Into<String>) -> Self {
-        Self::Config { message: message.into() }
+        Self::Config(config::ConfigError::Message(message.into()))
     }
 
     pub fn not_found(resource: impl Into<String>) -> Self {
