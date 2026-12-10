@@ -1,0 +1,24 @@
+[package]
+name = "orca-ui"
+version = "0.1.0"
+edition = "2021"
+description = "GPUI frontend application for orca-rust"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "orca-ui"
+path = "src/main.rs"
+
+[dependencies]
+orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+orca-terminal = { path = "../orca-terminal" }
+orca-browser = { path = "../orca-browser" }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+# gpui = { workspace = true, optional = true }
+# cosy-text = { workspace = true, optional = true }
