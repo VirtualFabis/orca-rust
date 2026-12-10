@@ -1,0 +1,44 @@
+{
+  "projectName": "orca-rust",
+  "projectType": "rust-workspace",
+  "language": "rust",
+  "version": "0.1.0",
+  "workflow": {
+    "autoCommit": true,
+    "commitConvention": "conventional",
+    "requireTestsBeforeCommit": true,
+    "requireLintBeforeCommit": true,
+    "parallelExecution": true,
+    "maxParallelAgents": 4
+  },
+  "tools": {
+    "formatter": "rustfmt",
+    "linter": "clippy",
+    "testRunner": "cargo test",
+    "docGenerator": "cargo doc"
+  },
+  "qualityGates": {
+    "clippyWarnings": "deny",
+    "rustfmtCheck": true,
+    "testCoverage": 80,
+    "noUnsafeInAppCode": true
+  },
+  "architecture": {
+    "uiFramework": "gpui",
+    "asyncRuntime": "tokio",
+    "ptyBackend": "portable-pty",
+    "browserEngine": "wpe-webkit",
+    "gitBackend": "gix",
+    "sshBackend": "russh",
+    "persistence": "sqlite+sqlx",
+    "ipc": "custom-tokio-serde"
+  },
+  "platforms": ["windows", "macos", "linux"],
+  "targets": [
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu"
+  ]
+}
