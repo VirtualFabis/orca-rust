@@ -2,15 +2,16 @@
 name = "orca-git"
 version = "0.1.0"
 edition = "2021"
-description = "Git operations using gix for orca-rust"
+description = "Git operations for orca-rust"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
 orca-core = { path = "../orca-core" }
+orca-ipc = { path = "../orca-ipc" }
+gix = { version = "0.68", features = ["worktree-mutation", "blob-diff", "merge", "gix-protocol", "gix-status", "revparse-regex", "command"] }
 tokio = { workspace = true, features = ["full"] }
-tracing = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
-gix = { workspace = true }
+serde_json = { workspace = true }
 ulid = { workspace = true }
