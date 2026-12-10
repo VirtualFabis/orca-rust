@@ -16,6 +16,10 @@ async-trait = { workspace = true }
 ulid = { workspace = true }
 uuid = { workspace = true }
 config = { workspace = true }
+dirs = { workspace = true }
+gix = { workspace = true }
+sqlx = { workspace = true }
+portable-pty = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
