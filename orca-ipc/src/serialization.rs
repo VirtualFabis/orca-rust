@@ -4,57 +4,54 @@ use crate::protocol::{Request, Response, Envelope};
 use anyhow::Result;
 use serde::{de::DeserializeOwned, Serialize};
 
-/// Codec trait for pluggable serialization
-pub trait Codec: Send + Sync {
-    fn name(&self) -> &'static str;
-    fn encode<T: Serialize>(&self, value: &T) -> Result<Vec<u8>>;
-    fn decode<T: DeserializeOwned>(&self, data: &[u8]) -> Result<T>;
+/// Codec enum for pluggable serialization
+#[derive(Debug, Clone, Copy)]
+pub enum Codec {
+    Bincode,
+    Msgpack,
 }
 
-/// Bincode codec (compact, fast, primary)
-#[derive(Debug, Clone, Copy, Default)]
-pub struct BincodeCodec;
-
-impl Codec for BincodeCodec {
-    fn name(&self) -> &'static str {
-        "bincode"
+impl Codec {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Codec::Bincode => "bincode",
+            Codec::Msgpack => "msgpack",
+        }
     }
 
-    fn encode<T: Serialize>(&self, value: &T) -> Result<Vec<u8>> {
-        Ok(bincode::serde::encode_to_vec(value, bincode::config::standard())?)
+    pub fn encode<T: Serialize>(&self, value: &T) -> Result<Vec<u8>> {
+        match self {
+            Codec::Bincode => Ok(bincode::serde::encode_to_vec(value, bincode::config::standard())?),
+            Codec::Msgpack => Ok(rmp_serde::to_vec(value)?),
+        }
     }
 
-    fn decode<T: DeserializeOwned>(&self, data: &[u8]) -> Result<T> {
-        let (value, _) = bincode::serde::decode_from_slice(data, bincode::config::standard())?;
-        Ok(value)
-    }
-}
-
-/// MessagePack codec (alternative for debugging)
-#[derive(Debug, Clone, Copy, Default)]
-pub struct MsgpackCodec;
-
-impl Codec for MsgpackCodec {
-    fn name(&self) -> &'static str {
-        "msgpack"
-    }
-
-    fn encode<T: Serialize>(&self, value: &T) -> Result<Vec<u8>> {
-        Ok(rmp_serde::to_vec(value)?)
-    }
-
-    fn decode<T: DeserializeOwned>(&self, data: &[u8]) -> Result<T> {
-        Ok(rmp_serde::from_slice(data)?)
+    pub fn decode<T: DeserializeOwned>(&self, data: &[u8]) -> Result<T> {
+        match self {
+            Codec::Bincode => {
+                let (value, _) = bincode::serde::decode_from_slice(data, bincode::config::standard())?;
+                Ok(value)
+            }
+            Codec::Msgpack => Ok(rmp_serde::from_slice(data)?),
+        }
     }
 }
 
-/// Framed codec for length-prefixed messages
-pub struct FramedCodec<C: Codec> {
-    inner: C,
+/// Framed codec for length-prefixed messages using enum Codec
+pub struct FramedCodec {
+    inner: Codec,
 }
 
-impl<C: Codec> FramedCodec<C> {
-    pub fn new(codec: C) -> Self {
+impl FramedCodec {
+    pub fn new_bincode() -> Self {
+        Self::new(Codec::Bincode)
+    }
+
+    pub fn new_msgpack() -> Self {
+        Self::new(Codec::Msgpack)
+    }
+
+    fn new(codec: Codec) -> Self {
         Self { inner: codec }
     }
 
@@ -82,8 +79,8 @@ impl<C: Codec> FramedCodec<C> {
 }
 
 /// Default codec registry
-pub fn default_codecs() -> Vec<Box<dyn Codec>> {
-    vec![Box::new(BincodeCodec), Box::new(MsgpackCodec)]
+pub fn default_codecs() -> Vec<Codec> {
+    vec![Codec::Bincode, Codec::Msgpack]
 }
 
 #[cfg(test)]
@@ -93,7 +90,7 @@ mod tests {
 
     #[test]
     fn test_bincode_roundtrip() {
-        let codec = BincodeCodec;
+        let codec = Codec::Bincode;
         let req = Request::SystemHealth;
         let encoded = codec.encode(&req).unwrap();
         let decoded: Request = codec.decode(&encoded).unwrap();
@@ -102,7 +99,7 @@ mod tests {
 
     #[test]
     fn test_msgpack_roundtrip() {
-        let codec = MsgpackCodec;
+        let codec = Codec::Msgpack;
         let req = Request::SystemStatus;
         let encoded = codec.encode(&req).unwrap();
         let decoded: Request = codec.decode(&encoded).unwrap();
@@ -111,7 +108,7 @@ mod tests {
 
     #[test]
     fn test_framed_codec() {
-        let framed = FramedCodec::new(BincodeCodec);
+        let framed = FramedCodec::new_bincode();
         let req = Request::SystemHealth;
         let encoded = framed.encode_framed(&req).unwrap();
         let (decoded, consumed) = framed.decode_framed::<Request>(&encoded).unwrap();
@@ -121,7 +118,7 @@ mod tests {
 
     #[test]
     fn test_envelope_roundtrip() {
-        let codec = BincodeCodec;
+        let codec = Codec::Bincode;
         let envelope = Envelope::new(crate::protocol::RequestId(42), Request::SystemHealth);
         let encoded = codec.encode(&envelope).unwrap();
         let decoded: Envelope<Request> = codec.decode(&encoded).unwrap();
